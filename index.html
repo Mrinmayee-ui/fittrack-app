@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FitTrack - Daily Health & Fitness Helper</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans p-4 md:p-8">
+  <div class="max-w-3xl mx-auto space-y-6">
+    <!-- Header -->
+    <header class="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold text-emerald-400">FitTrack</h1>
+        <p class="text-slate-400 text-sm">Daily Health &amp; Fitness Helper</p>
+      </div>
+      <div class="text-sm text-slate-300 bg-slate-800 px-3 py-1.5 rounded-full self-start sm:self-auto" id="todayDate"></div>
+    </header>
+
+    <!-- Water Intake Tracker -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-semibold text-white">Daily Water Intake</h2>
+        <span class="text-emerald-400 font-bold" id="waterCountText">0 / 8 Glasses</span>
+      </div>
+      <div class="w-full bg-slate-800 h-3 rounded-full overflow-hidden">
+        <div id="waterBar" class="bg-emerald-500 h-3 rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+      <div id="waterGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-2"></div>
+      <div class="flex gap-2">
+        <button onclick="changeWater(1)" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold px-4 py-2 rounded-xl text-sm">+1 Glass</button>
+        <button onclick="changeWater(-1)" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-sm">-1 Glass</button>
+        <button onclick="resetWater()" class="bg-slate-800 hover:bg-red-900/60 text-slate-300 px-4 py-2 rounded-xl text-sm ml-auto">Reset</button>
+      </div>
+    </section>
+
+    <!-- Quick Workout Timer -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-semibold text-white">Quick Workout Timer</h2>
+        <span id="workoutLabel" class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Jumping Jacks</span>
+      </div>
+      <div class="text-center py-4 bg-slate-950 rounded-xl border border-slate-800">
+        <div id="timerDisplay" class="text-5xl font-mono font-bold text-white">00:30</div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="setWorkout(30, 'Jumping Jacks')" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-xs">30s Jumping Jacks</button>
+        <button onclick="setWorkout(60, 'Plank')" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-xs">60s Plank</button>
+        <button onclick="setWorkout(45, 'Stretching')" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-xs">45s Stretching</button>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="startTimer()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold px-4 py-2 rounded-xl text-sm">Start</button>
+        <button onclick="pauseTimer()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold px-4 py-2 rounded-xl text-sm">Pause</button>
+        <button onclick="resetTimer()" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-sm ml-auto">Reset</button>
+      </div>
+    </section>
+
+    <!-- Daily Habits Checklist -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+      <h2 class="text-lg font-semibold text-white">Daily Health Habits</h2>
+      <div id="habitList" class="space-y-2"></div>
+      <form onsubmit="addHabit(event)" class="flex gap-2">
+        <input id="newHabitInput" type="text" placeholder="Add a custom habit..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        <button type="submit" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold px-4 py-2 rounded-xl text-sm">Add</button>
+      </form>
+    </section>
+
+    <!-- Wellness Tip -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h2 class="text-sm uppercase tracking-wider text-emerald-400 font-semibold">Daily Wellness Tip</h2>
+        <p id="tipText" class="text-slate-200 mt-1"></p>
+      </div>
+      <button onclick="nextTip()" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-sm shrink-0">New Tip</button>
+    </section>
+  </div>
+
+  <script>
+    const tips = [
+      "Drink a glass of water right after waking up to jumpstart hydration.",
+      "Take a 5-minute stretch break every hour if you sit while studying or working.",
+      "Aim for 7 to 8 hours of sleep so your body and brain can recover properly.",
+      "A brisk 20-minute walk boosts mood, energy, and heart health.",
+      "Eat slowly and include colorful fruits or vegetables in every meal."
+    ];
+
+    let state = JSON.parse(localStorage.getItem('fittrack_state')) || {
+      water: 0,
+      habits: [
+        { text: "Drink 8 glasses of water", done: false },
+        { text: "20 minutes of exercise or walking", done: false },
+        { text: "Eat a healthy meal or fruit", done: false },
+        { text: "Stretch for 5 minutes", done: false }
+      ],
+      tipIndex: 0
+    };
+
+    function saveState() {
+      localStorage.setItem('fittrack_state', JSON.stringify(state));
+    }
+
+    function renderWater() {
+      document.getElementById('waterCountText').textContent = `${state.water} / 8 Glasses`;
+      document.getElementById('waterBar').style.width = `${(state.water / 8) * 100}%`;
+      const grid = document.getElementById('waterGrid');
+      grid.innerHTML = '';
+      for (let i = 1; i <= 8; i++) {
+        const div = document.createElement('div');
+        div.className = `h-10 rounded-xl flex items-center justify-center text-sm font-bold border ${
+          i <= state.water
+            ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
+            : 'bg-slate-950 border-slate-800 text-slate-600'
+        }`;
+        div.textContent = i;
+        grid.appendChild(div);
+      }
+      if (state.habits[0] && state.habits[0].text.toLowerCase().includes('water')) {
+        state.habits[0].done = state.water >= 8;
+      }
+      renderHabits();
+    }
+
+    function changeWater(delta) {
+      state.water = Math.max(0, Math.min(8, state.water + delta));
+      saveState();
+      renderWater();
+    }
+
+    function resetWater() {
+      state.water = 0;
+      saveState();
+      renderWater();
+    }
+
+    let timerDuration = 30;
+    let timeLeft = 30;
+    let timerInterval = null;
+
+    function updateTimerDisplay() {
+      const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+      const s = String(timeLeft % 60).padStart(2, '0');
+      document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+    }
+
+    function setWorkout(seconds, label) {
+      pauseTimer();
+      timerDuration = seconds;
+      timeLeft = seconds;
+      document.getElementById('workoutLabel').textContent = label;
+      updateTimerDisplay();
+    }
+
+    function startTimer() {
+      if (timerInterval) return;
+      timerInterval = setInterval(() => {
+        if (timeLeft > 0) {
+          timeLeft--;
+          updateTimerDisplay();
+        } else {
+          pauseTimer();
+          alert("Workout complete! Great job!");
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      timeLeft = timerDuration;
+      updateTimerDisplay();
+    }
+
+    function renderHabits() {
+      const list = document.getElementById('habitList');
+      list.innerHTML = '';
+      state.habits.forEach((h, i) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5';
+        row.innerHTML = `
+          <label class="flex items-center gap-3 cursor-pointer flex-1">
+            <input type="checkbox" ${h.done ? 'checked' : ''} onchange="toggleHabit(${i})" class="w-4 h-4 accent-emerald-500" />
+            <span class="text-sm ${h.done ? 'line-through text-slate-500' : 'text-slate-200'}">${h.text}</span>
+          </label>
+          <button onclick="removeHabit(${i})" class="text-slate-500 hover:text-red-400 text-xs px-2">Remove</button>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function toggleHabit(index) {
+      state.habits[index].done = !state.habits[index].done;
+      saveState();
+      renderHabits();
+    }
+
+    function addHabit(e) {
+      e.preventDefault();
+      const input = document.getElementById('newHabitInput');
+      const val = input.value.trim();
+      if (!val) return;
+      state.habits.push({ text: val, done: false });
+      input.value = '';
+      saveState();
+      renderHabits();
+    }
+
+    function removeHabit(index) {
+      state.habits.splice(index, 1);
+      saveState();
+      renderHabits();
+    }
+
+    function renderTip() {
+      document.getElementById('tipText').textContent = tips[state.tipIndex % tips.length];
+    }
+
+    function nextTip() {
+      state.tipIndex = (state.tipIndex + 1) % tips.length;
+      saveState();
+      renderTip();
+    }
+
+    document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-IN', {
+      weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+    });
+    renderWater();
+    updateTimerDisplay();
+    renderTip();
+  </script>
+</body>
+</html>
